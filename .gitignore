@@ -1,5 +1,6 @@
 .vercel
 .qwen
 .claude
+.env
 .env*.local
 .kilo

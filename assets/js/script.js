@@ -108,26 +108,6 @@ for (let i = 0; i < filterBtn.length; i++) {
 }
 
 
-// contact form variables
-const form = document.querySelector("[data-form]");
-const formInputs = document.querySelectorAll("[data-form-input]");
-const formBtn = document.querySelector("[data-form-btn]");
-
-// add event to all form input field
-for (let i = 0; i < formInputs.length; i++) {
-	formInputs[i].addEventListener("input", function () {
-		
-		// check form validation
-		if (form.checkValidity()) {
-			formBtn.removeAttribute("disabled");
-		} else {
-			formBtn.setAttribute("disabled", "");
-		}
-		
-	});
-}
-
-
 // page navigation variables
 const navigationLinks = document.querySelectorAll("[data-nav-link]");
 const pages = document.querySelectorAll("[data-page]");
@@ -150,125 +130,148 @@ for (let i = 0; i < navigationLinks.length; i++) {
 	});
 }
 
-const myform = document.getElementById('form');
-const myformPT = document.getElementById('formPT');
+/* ------------------------------------------------------------------ *
+ * CONTACT FORM
+ * Envia os dados para a função serverless /api/contact (Resend).
+ * Feedback ao utilizador via react-hot-toast (assets/js/toast.js).
+ * ------------------------------------------------------------------ */
 
-function contactForm() {
-	myform.addEventListener('submit', function (e) {
-		e.preventDefault();
-		var dadosDoFormulario = new FormData(myform);
+const contactForms = document.querySelectorAll("[data-form]");
+const pageLang = document.documentElement.lang === "en" ? "en" : "pt";
 
-		var name = dadosDoFormulario.get('fullname');
-		var email = dadosDoFormulario.get('email');
-		var message = dadosDoFormulario.get('message');
+const contactMessages = {
+	pt: {
+		invalid: "Preencha o nome, o email e a mensagem.",
+		sending: "A enviar…",
+		success: "Mensagem enviada com sucesso!",
+		error: "Não foi possível enviar a mensagem. Tente novamente.",
+	},
+	en: {
+		invalid: "Please fill in your name, email and message.",
+		sending: "Sending…",
+		success: "Your message has been sent successfully!",
+		error: "We couldn't send your message. Please try again.",
+	},
+};
 
-		if (!name || !email || !message) {
-			Swal.fire({
-				icon: 'error',
-				title: 'Fill in all fields!',
-				text: 'Please fill in all fields of the form.',
-				toast: true,
-				position: 'top-end',
-				showConfirmButton: false,
-				timer: 3000,
-				timerProgressBar: true
-			});
+const contactText = contactMessages[pageLang];
+
+// Toast de emergência: só usado se o módulo react-hot-toast não carregar.
+const fallbackToast = function (type, message) {
+	const el = document.createElement("div");
+	el.textContent = message;
+	el.setAttribute("role", "status");
+	Object.assign(el.style, {
+		position: "fixed",
+		top: "16px",
+		right: "16px",
+		zIndex: "9999",
+		maxWidth: "360px",
+		padding: "12px 16px",
+		borderRadius: "12px",
+		fontFamily: "'Poppins', sans-serif",
+		fontSize: "14px",
+		lineHeight: "1.5",
+		color: "hsl(0, 0%, 98%)",
+		background: "hsl(240, 2%, 12%)",
+		border: "1px solid hsl(240, 1%, 22%)",
+		borderLeft: "3px solid " + (type === "error" ? "hsl(0, 43%, 51%)" : "hsl(45, 54%, 58%)"),
+		boxShadow: "0 12px 30px hsla(0, 0%, 0%, 0.45)",
+		opacity: "0",
+		transform: "translateY(-8px)",
+		transition: "opacity 200ms ease, transform 200ms ease",
+	});
+
+	document.body.appendChild(el);
+	requestAnimationFrame(function () {
+		el.style.opacity = "1";
+		el.style.transform = "translateY(0)";
+	});
+
+	setTimeout(function () {
+		el.style.opacity = "0";
+		setTimeout(function () { el.remove(); }, 250);
+	}, 4200);
+};
+
+const notify = function (type, message) {
+	const toastApi = window.louToast;
+
+	if (toastApi && typeof toastApi[type] === "function") {
+		toastApi[type](message);
+		return;
+	}
+
+	fallbackToast(type, message);
+};
+
+// Ativa/desativa o botão de envio consoante a validade do formulário.
+const syncFormButton = function (form) {
+	const button = form.querySelector("[data-form-btn]");
+	if (!button) return;
+
+	if (form.checkValidity()) {
+		button.removeAttribute("disabled");
+	} else {
+		button.setAttribute("disabled", "");
+	}
+};
+
+const handleContactSubmit = async function (event) {
+	event.preventDefault();
+
+	const form = event.currentTarget;
+	const button = form.querySelector("[data-form-btn]");
+	const label = button ? button.querySelector("span") : null;
+	const originalLabel = label ? label.textContent : "";
+	const data = new FormData(form);
+
+	const name = String(data.get("fullname") || "").trim();
+	const email = String(data.get("email") || "").trim();
+	const message = String(data.get("message") || "").trim();
+
+	if (!name || !email || !message) {
+		notify("error", contactText.invalid);
+		return;
+	}
+
+	if (button) button.setAttribute("disabled", "");
+	if (label) label.textContent = contactText.sending;
+	form.setAttribute("aria-busy", "true");
+
+	try {
+		const response = await fetch("/api/contact", {
+			method: "POST",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({
+				name: name,
+				email: email,
+				message: message,
+				lang: pageLang,
+			}),
+		});
+
+		const result = await response.json().catch(function () { return {}; });
+
+		if (!response.ok) {
+			notify("error", (result && result.error) || contactText.error);
 			return;
 		}
-		
-		var xhr = new XMLHttpRequest();
-		xhr.open('POST', 'https://santibene.com/mailer/contactLouAntonio.php', true);
 
-		xhr.onload = function() {
-			if (xhr.status === 200) {
-				Swal.fire({
-					icon: 'success',
-					title: 'Message sent!',
-					text: 'Your message has been sent successfully.',
-					toast: true,
-					position: 'top-end',
-					showConfirmButton: false,
-					timer: 3000,
-					timerProgressBar: true
-				});
-				myform.reset();
-			} else {
-				Swal.fire({
-					icon: 'error',
-					title: 'Message not sent!',
-					text: 'There was an error sending your message.',
-					toast: true,
-					position: 'top-end',
-					showConfirmButton: false,
-					timer: 3000,
-					timerProgressBar: true
-				});
-			}
-		};
-		
-		xhr.onerror = function (e) {
-			console.error("Error: ", e);
-		};
-		xhr.send(dadosDoFormulario);
-	});
-}
+		notify("success", contactText.success);
+		form.reset();
+	} catch (error) {
+		console.error("Contact form error:", error);
+		notify("error", contactText.error);
+	} finally {
+		form.removeAttribute("aria-busy");
+		if (label) label.textContent = originalLabel;
+		syncFormButton(form);
+	}
+};
 
-function contactFormPT() {
-	myformPT.addEventListener('submit', function (e) {
-		e.preventDefault();
-		var dadosDoFormulario = new FormData(myformPT);
-
-		// validação dos dados do formulário
-		var nome = dadosDoFormulario.get('fullname');
-		var email = dadosDoFormulario.get('email');
-		var mensagem = dadosDoFormulario.get('message');
-
-		if (!nome || !email || !mensagem) {
-			Swal.fire({
-				icon: 'error',
-				title: 'Preencha todos os campos!',
-				text: 'Por favor, preencha todos os campos do formulário.',
-				toast: true,
-				position: 'top-end',
-				showConfirmButton: false,
-				timer: 3000,
-				timerProgressBar: true
-			});
-			return;
-		}
-
-		var xhr = new XMLHttpRequest();
-		xhr.open('POST', 'https://santibene.com/mailer/contactLouAntonioPT.php', true);
-
-		xhr.onload = function() {
-			if (xhr.status === 200) {
-				Swal.fire({
-					icon: 'success',
-					title: 'Mensagem enviada!',
-					text: 'A sua mensagem foi enviada com sucesso.',
-					toast: true,
-					position: 'top-end',
-					showConfirmButton: false,
-					timer: 3000,
-					timerProgressBar: true
-				});
-				myformPT.reset();
-			} else {
-				Swal.fire({
-					icon: 'error',
-					title: 'Mensagem não enviada!',
-					text: 'Ocorreu um erro ao enviar a sua mensagem.',
-					toast: true,
-					position: 'top-end',
-					showConfirmButton: false,
-					timer: 3000,
-					timerProgressBar: true
-				});
-			}
-		};
-		xhr.onerror = function (e) {
-			console.error("Error: ", e);
-		};
-		xhr.send(dadosDoFormulario);
-	});
+for (let i = 0; i < contactForms.length; i++) {
+	const contactForm = contactForms[i];
+	contactForm.addEventListener("submit", handleContactSubmit);
+	contactForm.addEventListener("input", function () { syncFormButton(contactForm); });
 }
