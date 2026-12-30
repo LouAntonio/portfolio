@@ -1,10 +1,26 @@
+const ALLOWED_ORIGINS = new Set([
+	"https://louantonio.me",
+	"https://www.louantonio.me",
+	"https://louantonio-me.vercel.app",
+]);
+
+function getCorsOrigin(req) {
+	const origin = req.headers?.origin;
+	return ALLOWED_ORIGINS.has(origin) ? origin : null;
+}
+
 export default async function handler(req, res) {
+	const origin = getCorsOrigin(req);
+	if (origin) {
+		res.setHeader("Access-Control-Allow-Origin", origin);
+		res.setHeader("Vary", "Origin");
+	}
+	res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+	res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+
 	// CORS preflight
 	if (req.method === "OPTIONS") {
-		res.setHeader("Access-Control-Allow-Origin", "*");
-		res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-		res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-		return res.status(200).end();
+		return res.status(204).end();
 	}
 
 	if (req.method !== "POST") {
@@ -20,17 +36,19 @@ export default async function handler(req, res) {
 			name: "Nome é obrigatório",
 			email: "Email é obrigatório",
 			emailInvalid: "Email inválido",
-			config: "Configuração de e-mail incompleta",
-			send: "Falha ao enviar e-mail",
-			internal: "Erro interno",
+			message: "Mensagem é obrigatória",
+			tooLong: "Um ou mais campos excedem o tamanho permitido",
+			send: "Não foi possível enviar a mensagem. Tente novamente.",
+			internal: "Ocorreu um erro. Tente novamente.",
 		},
 		en: {
 			name: "Name is required",
 			email: "Email is required",
 			emailInvalid: "Invalid email",
-			config: "Email configuration incomplete",
-			send: "Failed to send email",
-			internal: "Internal error",
+			message: "Message is required",
+			tooLong: "One or more fields exceed the allowed length",
+			send: "Failed to send message. Please try again.",
+			internal: "Something went wrong. Please try again.",
 		},
 	};
 	const err = (key) => errMsgs[locale][key] || errMsgs.pt[key];
@@ -47,8 +65,14 @@ export default async function handler(req, res) {
 		if (!senderEmail) {
 			return res.status(400).json({ error: err("email") });
 		}
+		if (!senderMessage) {
+			return res.status(400).json({ error: err("message") });
+		}
 		if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(senderEmail)) {
 			return res.status(400).json({ error: err("emailInvalid") });
+		}
+		if (senderName.length > 25 || senderEmail.length > 50 || senderMessage.length > 5000) {
+			return res.status(400).json({ error: err("tooLong") });
 		}
 
 		const apiKey = process.env.RESEND_API_KEY;
@@ -56,12 +80,13 @@ export default async function handler(req, res) {
 		const to = process.env.CONTACT_TO;
 
 		if (!apiKey || !to) {
-			return res.status(500).json({ error: err("config") });
+			console.error("Contact config missing: RESEND_API_KEY/CONTACT_TO");
+			return res.status(500).json({ error: err("internal") });
 		}
 
 		const subjectLangs = {
-			pt: `Novo contacto via site · ${subjectName}`,
-			en: `New contact via website · ${subjectName}`,
+			pt: `Novo contacto via site — ${subjectName}`,
+			en: `New contact via website — ${subjectName}`,
 		};
 		const subject = subjectLangs[locale];
 
@@ -110,8 +135,8 @@ function buildEmailHtml({ name, email, message, lang }) {
 					email: "Email",
 					message: "Message",
 					reply: "Reply by email",
-					footer: "Lourenço António Dala · Software Engineer",
-					contact: "lourencodala88@gmail.com · +244 930 673 691",
+					footer: "Lourenço António Dala — Software Engineer",
+					contact: "lourencodala88@gmail.com — +244 930 673 691",
 					fallbackMessage: "—",
 				}
 			: {
@@ -120,8 +145,8 @@ function buildEmailHtml({ name, email, message, lang }) {
 					email: "Email",
 					message: "Mensagem",
 					reply: "Responder por email",
-					footer: "Lourenço António Dala · Engenheiro de Software",
-					contact: "lourencodala88@gmail.com · +244 930 673 691",
+					footer: "Lourenço António Dala — Engenheiro de Software",
+					contact: "lourencodala88@gmail.com — +244 930 673 691",
 					fallbackMessage: "—",
 				};
 
