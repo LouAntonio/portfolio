@@ -5,6 +5,22 @@
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>LouAntonio | Software Engineer</title>
+	<meta name="description" content="Lourenço António Dala — Software Engineer focused on Backend, AI, and process automation. Portfolio, experience, and contact.">
+	<link rel="canonical" href="https://louantonio-me.vercel.app/">
+	<link rel="alternate" hreflang="en" href="https://louantonio-me.vercel.app/">
+	<link rel="alternate" hreflang="pt" href="https://louantonio-me.vercel.app/pt/">
+	<meta property="og:type" content="website">
+	<meta property="og:site_name" content="LouAntonio">
+	<meta property="og:locale" content="en_US">
+	<meta property="og:title" content="LouAntonio | Software Engineer">
+	<meta property="og:description" content="Software Engineer focused on Backend, AI, and process automation. Portfolio, experience, and contact.">
+	<meta property="og:url" content="https://louantonio-me.vercel.app/">
+	<meta property="og:image" content="https://louantonio-me.vercel.app/assets/images/lantonio.png">
+	<meta name="twitter:card" content="summary_large_image">
+	<meta name="twitter:title" content="LouAntonio | Software Engineer">
+	<meta name="twitter:description" content="Software Engineer focused on Backend, AI, and process automation. Portfolio, experience, and contact.">
+	<meta name="twitter:image" content="https://louantonio-me.vercel.app/assets/images/lantonio.png">
+	<meta name="theme-color" content="#1e1e1f">
 	<link rel="shortcut icon" href="./assets/images/lantonio.png" type="image/x-icon">
 	<link rel="stylesheet" href="./assets/css/style.css">
 	<link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,7 +54,7 @@
 					<img src="./assets/images/lantonio.png" alt="Lourenço António Dala" width="80">
 				</figure>
 				<div class="info-content">
-					<h1 class="name" title="Richard hanrick">Lourenço António <br>Dala</h1>
+					<h1 class="name" title="Lourenço António Dala">Lourenço António <br>Dala</h1>
 					<p class="title">Software Engineer</p>
 				</div>
 				<button class="info_more-btn" data-sidebar-btn>
@@ -667,6 +683,10 @@
 									<span>Generative AI API Integration</span>
 								</li>
 								<li class="stack-topic-item">
+									<ion-icon class="stack-topic-icon" name="code-outline" aria-hidden="true"></ion-icon>
+									<span>AI-assisted Programming (GitHub Copilot, Claude Code, OpenAI Codex)</span>
+								</li>
+								<li class="stack-topic-item">
 									<ion-icon class="stack-topic-icon" name="globe-outline" aria-hidden="true"></ion-icon>
 									<span>Web Scraping</span>
 								</li>
@@ -881,11 +901,11 @@
 					<form action="#" class="form" data-form method="POST" id="form">
 						
 						<div class="input-wrapper">
-							<input type="text" name="fullname" class="form-input" placeholder="Full name" required data-form-input>
-							<input type="email" name="email" class="form-input" placeholder="Email address" required data-form-input>
+							<input type="text" name="fullname" class="form-input" placeholder="Full name" required data-form-input maxlength="25">
+							<input type="email" name="email" class="form-input" placeholder="Email address" required data-form-input maxlength="50">
 						</div>
 						
-						<textarea name="message" class="form-input" placeholder="Your Message" rows="20" required data-form-input></textarea>
+						<textarea name="message" class="form-input" placeholder="Your Message" rows="20" required data-form-input maxlength="5000"></textarea>
 						
 						<button class="form-btn" type="submit" disabled data-form-btn>
 							<ion-icon name="paper-plane"></ion-icon>
