@@ -475,6 +475,11 @@ main {
 	color: var(--light-gray);
 }
 
+/* LinkedIn oculto; comentar esta regra para voltar a mostrar */
+.social-list .social-item:has(a[href*="linkedin.com"]) {
+	display: none;
+}
+
 
 /*-----------------------------------*\
 	#NAVBAR
